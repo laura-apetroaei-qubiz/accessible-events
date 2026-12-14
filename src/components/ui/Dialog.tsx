@@ -15,12 +15,12 @@ function getTabStops(dialog: HTMLDialogElement) {
       'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]',
     ),
   ).filter((element) => {
-    if (element.tabIndex < 0 || element.matches(":disabled") || element.closest("[hidden], [inert]")) {
+    if (element.tabIndex < 0 || element.matches(':disabled, input[type="hidden"]') || element.closest("[hidden], [inert]")) {
       return false;
     }
     for (let node: HTMLElement | null = element; node && node !== dialog; node = node.parentElement) {
       const style = getComputedStyle(node);
-      if (style.display === "none" || style.visibility === "hidden") return false;
+      if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
     }
     return true;
   }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
@@ -41,9 +41,10 @@ export function Dialog({ open, onClose, initialFocusRef, children, ...props }: D
     const isTopmost = () => activeDialogs[activeDialogs.length - 1] === dialog;
     const focusInside = () => {
       const target = initialFocusRef?.current;
-      (target && dialog.contains(target) && !target.matches(":disabled")
+      const stops = getTabStops(dialog);
+      (target && stops.includes(target)
         ? target
-        : getTabStops(dialog)[0] ?? dialog).focus();
+        : stops[0] ?? dialog).focus();
     };
     focusInside();
 
@@ -63,7 +64,8 @@ export function Dialog({ open, onClose, initialFocusRef, children, ...props }: D
       const stops = getTabStops(dialog);
       const first = stops[0] ?? dialog;
       const last = stops[stops.length - 1] ?? dialog;
-      if (!stops.length || !stops.includes(document.activeElement as HTMLElement)) {
+      const activeElement = document.activeElement;
+      if (!stops.length || !(activeElement instanceof HTMLElement) || !stops.includes(activeElement)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();
       } else if (document.activeElement === (event.shiftKey ? first : last)) {
@@ -73,11 +75,24 @@ export function Dialog({ open, onClose, initialFocusRef, children, ...props }: D
     };
     document.addEventListener("focusin", containFocus);
     document.addEventListener("keydown", handleKeyDown, true);
+    const observer = new MutationObserver(() => {
+      if (isTopmost() && (!dialog.contains(document.activeElement) ||
+          document.activeElement?.matches(":disabled, [hidden]"))) {
+        focusInside();
+      }
+    });
+    observer.observe(dialog, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled", "hidden", "style", "class", "tabindex", "inert"],
+    });
     return () => {
       const wasTopmost = isTopmost();
       activeDialogs.splice(activeDialogs.indexOf(dialog), 1);
       document.removeEventListener("focusin", containFocus);
       document.removeEventListener("keydown", handleKeyDown, true);
+      observer.disconnect();
       dialog.close();
       if (wasTopmost && trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
     };

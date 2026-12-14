@@ -12,7 +12,7 @@ import { AddEventModal } from "@/features/admin/AddEventModal";
 import { BuyTicketModal } from "@/features/events/BuyTicketModal";
 import { SessionTimeoutModal } from "@/features/session/SessionTimeoutModal";
 import { RegisterPage } from "@/pages/RegisterPage";
-import { seedEvents } from "@/data/seedEvents";
+import { buildSeedEvents } from "@/data/seedEvents";
 import { readFileAsDataUrl } from "@/lib/file";
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ register: vi.fn() }) }));
@@ -36,6 +36,7 @@ describe("dialog focus containment", () => {
             <button disabled>Disabled</button>
             <button style={{ display: "none" }}>Hidden</button>
             <button>Last</button>
+            <input type="hidden" />
           </Modal>
         </>
       );
@@ -222,7 +223,7 @@ describe("error announcements", () => {
 
   it("announces payment field errors and payment failures", async () => {
     const user = userEvent.setup();
-    render(<BuyTicketModal open event={seedEvents[0]} result={{ type: "error", text: "Payment failed." }} onClose={vi.fn()} onPay={vi.fn()} />);
+    render(<BuyTicketModal open event={buildSeedEvents()[0]} result={{ type: "error", text: "Payment failed." }} onClose={vi.fn()} onPay={vi.fn()} />);
     for (const [label, value] of [["Card number", "1"], ["Name on card", "1"], ["Expiry date", "13/99"], ["CVC", "1"]]) {
       const input = screen.getByLabelText(label);
       await user.type(input, value);
