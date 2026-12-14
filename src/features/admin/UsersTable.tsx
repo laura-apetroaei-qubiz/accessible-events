@@ -23,9 +23,19 @@ function sortIndicator(
   return sort.direction === "asc" ? " ▲" : " ▼";
 }
 
+function ariaSort(
+  sort: SortState<UserSortKey> | null,
+  key: UserSortKey,
+): "ascending" | "descending" | "none" {
+  if (sort?.key !== key) {
+    return "none";
+  }
+  return sort.direction === "asc" ? "ascending" : "descending";
+}
+
 /**
  * Accessible users table (WCAG 1.3.1 / 2.1.1 / 4.1.2).
- * - Sortable headers are real buttons with aria-sort (U1)
+ * - Sortable headers contain real buttons; aria-sort lives on the <th> (U1)
  * - Checkbox column header has accessible name (U2)
  * - Per-row checkboxes have accessible labels (U3)
  * - Edit action is a real button with accessible name (U5)
@@ -46,18 +56,11 @@ export function UsersTable({
           <th className="w-10 px-3 py-2" scope="col">
             <span className="sr-only">Select user</span>
           </th>
-          {/* U1: sortable headers are real buttons with aria-sort */}
-          <th className="px-3 py-2" scope="col">
+          {/* U1: aria-sort is only valid on the column header, not the button */}
+          <th className="px-3 py-2" scope="col" aria-sort={ariaSort(sort, "name")}>
             <button
               type="button"
               onClick={() => onToggleSort("name")}
-              aria-sort={
-                sort?.key === "name"
-                  ? sort.direction === "asc"
-                    ? "ascending"
-                    : "descending"
-                  : "none"
-              }
               className="font-medium hover:text-slate-700"
             >
               Name{sortIndicator(sort, "name")}
@@ -69,17 +72,10 @@ export function UsersTable({
           <th className="px-3 py-2 font-medium" scope="col">
             Role
           </th>
-          <th className="px-3 py-2" scope="col">
+          <th className="px-3 py-2" scope="col" aria-sort={ariaSort(sort, "registeredAt")}>
             <button
               type="button"
               onClick={() => onToggleSort("registeredAt")}
-              aria-sort={
-                sort?.key === "registeredAt"
-                  ? sort.direction === "asc"
-                    ? "ascending"
-                    : "descending"
-                  : "none"
-              }
               className="font-medium hover:text-slate-700"
             >
               Registered{sortIndicator(sort, "registeredAt")}
