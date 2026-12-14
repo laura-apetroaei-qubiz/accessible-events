@@ -6,8 +6,24 @@
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
 }
 
-*:focus {
-  outline: none;
+/* Focus-visible styles for accessibility (WCAG 2.4.7) */
+:focus-visible {
+  outline: 3px solid #6d28d9;
+  outline-offset: 2px;
+}
+
+/* Reset elements that already draw their own focus ring */
+button:focus-visible,
+[type="text"]:focus-visible,
+[type="email"]:focus-visible,
+[type="password"]:focus-visible,
+[type="number"]:focus-visible,
+[type="datetime-local"]:focus-visible,
+[type="file"]:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #6d28d9;
+  outline-offset: 2px;
 }
 
 body {

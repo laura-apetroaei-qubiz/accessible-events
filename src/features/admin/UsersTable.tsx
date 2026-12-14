@@ -23,6 +23,13 @@ function sortIndicator(
   return sort.direction === "asc" ? " ▲" : " ▼";
 }
 
+/**
+ * Accessible users table (WCAG 1.3.1 / 2.1.1 / 4.1.2).
+ * - Sortable headers are real buttons with aria-sort (U1)
+ * - Checkbox column header has accessible name (U2)
+ * - Per-row checkboxes have accessible labels (U3)
+ * - Edit action is a real button with accessible name (U5)
+ */
 export function UsersTable({
   users,
   selectedIds,
@@ -35,26 +42,53 @@ export function UsersTable({
     <table className="w-full border-collapse text-sm">
       <thead>
         <tr className="border-b border-slate-200 text-left text-slate-500">
-          <th className="w-10 px-3 py-2"></th>
-          <th className="px-3 py-2">
-            <span
+          {/* U2: checkbox column header with accessible label */}
+          <th className="w-10 px-3 py-2" scope="col">
+            <span className="sr-only">Select user</span>
+          </th>
+          {/* U1: sortable headers are real buttons with aria-sort */}
+          <th className="px-3 py-2" scope="col">
+            <button
+              type="button"
               onClick={() => onToggleSort("name")}
-              className="cursor-pointer font-medium hover:text-slate-700"
+              aria-sort={
+                sort?.key === "name"
+                  ? sort.direction === "asc"
+                    ? "ascending"
+                    : "descending"
+                  : "none"
+              }
+              className="font-medium hover:text-slate-700"
             >
               Name{sortIndicator(sort, "name")}
-            </span>
+            </button>
           </th>
-          <th className="px-3 py-2 font-medium">Email</th>
-          <th className="px-3 py-2 font-medium">Role</th>
-          <th className="px-3 py-2">
-            <span
+          <th className="px-3 py-2 font-medium" scope="col">
+            Email
+          </th>
+          <th className="px-3 py-2 font-medium" scope="col">
+            Role
+          </th>
+          <th className="px-3 py-2" scope="col">
+            <button
+              type="button"
               onClick={() => onToggleSort("registeredAt")}
-              className="cursor-pointer font-medium hover:text-slate-700"
+              aria-sort={
+                sort?.key === "registeredAt"
+                  ? sort.direction === "asc"
+                    ? "ascending"
+                    : "descending"
+                  : "none"
+              }
+              className="font-medium hover:text-slate-700"
             >
               Registered{sortIndicator(sort, "registeredAt")}
-            </span>
+            </button>
           </th>
-          <th className="w-12 px-3 py-2"></th>
+          {/* U5: edit column header */}
+          <th className="w-12 px-3 py-2" scope="col">
+            <span className="sr-only">Actions</span>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -63,11 +97,17 @@ export function UsersTable({
             key={user.id}
             className="border-b border-slate-100 hover:bg-slate-50"
           >
+            {/* U3: per-row checkbox with accessible label */}
             <td className="px-3 py-2">
+              <label htmlFor={`select-${user.id}`} className="sr-only">
+                Select {user.name}
+              </label>
               <input
+                id={`select-${user.id}`}
                 type="checkbox"
                 checked={selectedIds.has(user.id)}
                 onChange={() => onToggleSelect(user.id)}
+                aria-label={`Select ${user.name}`}
               />
             </td>
             <td className="px-3 py-2 font-medium text-slate-800">
@@ -78,13 +118,16 @@ export function UsersTable({
             <td className="px-3 py-2 text-slate-500">
               {formatDate(user.registeredAt)}
             </td>
+            {/* U5: real button instead of icon-only span */}
             <td className="px-3 py-2">
-              <span
+              <button
+                type="button"
                 onClick={() => onEdit(user)}
-                className="cursor-pointer text-slate-400 hover:text-brand-600"
+                aria-label={`Edit ${user.name}`}
+                className="rounded p-1 text-slate-400 hover:text-brand-600 hover:bg-slate-100"
               >
                 ✎
-              </span>
+              </button>
             </td>
           </tr>
         ))}

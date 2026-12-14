@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect, KeyboardEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
@@ -6,10 +6,30 @@ export function Header() {
   const { currentUser, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
   const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminBtnRef = useRef<HTMLButtonElement>(null);
 
   const handleLogout = () => {
     logout();
     navigate("/login");
+  };
+
+  // Close on outside click (WCAG 2.1.1)
+  useEffect(() => {
+    if (!adminMenuOpen) return;
+    const handler = () => setAdminMenuOpen(false);
+    document.addEventListener("pointerup", handler);
+    return () => document.removeEventListener("pointerup", handler);
+  }, [adminMenuOpen]);
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key === "Escape") {
+      setAdminMenuOpen(false);
+      adminBtnRef.current?.focus();
+    }
+    if ((e.key === "Enter" || e.key === " ") && !adminMenuOpen) {
+      e.preventDefault();
+      setAdminMenuOpen(true);
+    }
   };
 
   return (
@@ -19,11 +39,11 @@ export function Header() {
           to="/dashboard"
           className="flex items-center gap-2 text-brand-600"
         >
-          <span className="text-2xl">◆</span>
+          <span className="text-2xl" aria-hidden="true">◆</span>
           <span className="text-lg font-semibold">Eventer</span>
         </Link>
 
-        <div className="flex items-center gap-5 text-sm">
+        <nav aria-label="Main navigation" className="flex items-center gap-5 text-sm">
           {isAuthenticated && (
             <>
               <Link
@@ -41,32 +61,40 @@ export function Header() {
             </>
           )}
           {isAdmin && (
-            <div
-              className="relative"
-              onMouseEnter={() => setAdminMenuOpen(true)}
-              onMouseLeave={() => setAdminMenuOpen(false)}
-            >
-              <span className="cursor-pointer text-slate-600 hover:text-brand-600">
+            <div className="relative">
+              {/* G7: real button with aria-haspopup/expanded instead of mouse-only span */}
+              <button
+                ref={adminBtnRef}
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded={adminMenuOpen}
+                onClick={() => setAdminMenuOpen((v) => !v)}
+                onKeyDown={handleKeyDown}
+                className="cursor-pointer text-slate-600 hover:text-brand-600"
+              >
                 Admin
-              </span>
+              </button>
               {adminMenuOpen && (
-                <div className="absolute right-0 top-full z-20 w-32 pt-2">
-                  <div className="overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg">
-                    <Link
-                      to="/admin/users"
-                      onClick={() => setAdminMenuOpen(false)}
-                      className="block px-3 py-2 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-600"
-                    >
-                      Users
-                    </Link>
-                    <Link
-                      to="/admin/events"
-                      onClick={() => setAdminMenuOpen(false)}
-                      className="block px-3 py-2 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-600"
-                    >
-                      Events
-                    </Link>
-                  </div>
+                <div
+                  role="menu"
+                  className="absolute right-0 top-full z-20 w-32 overflow-hidden rounded-md border border-slate-200 bg-white shadow-lg"
+                >
+                  <Link
+                    to="/admin/users"
+                    role="menuitem"
+                    onClick={() => setAdminMenuOpen(false)}
+                    className="block px-3 py-2 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-600"
+                  >
+                    Users
+                  </Link>
+                  <Link
+                    to="/admin/events"
+                    role="menuitem"
+                    onClick={() => setAdminMenuOpen(false)}
+                    className="block px-3 py-2 text-sm text-slate-600 hover:bg-brand-50 hover:text-brand-600"
+                  >
+                    Events
+                  </Link>
                 </div>
               )}
             </div>
@@ -95,7 +123,7 @@ export function Header() {
               </Link>
             </>
           )}
-        </div>
+        </nav>
       </div>
     </div>
   );

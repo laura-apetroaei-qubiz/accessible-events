@@ -15,10 +15,15 @@ const SORT_ACCESSORS: Record<UserSortKey, (user: User) => string> = {
   registeredAt: (user) => user.registeredAt,
 };
 
+/**
+ * Admin users page.
+ * - U4: deletion confirmation uses aria-live region for announcement
+ */
 export function AdminUsersPage() {
   const { users, updateUser, deleteUsers } = useUsers();
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<User | null>(null);
+  const [deleteAnnouncement, setDeleteAnnouncement] = useState("");
 
   const { sorted, sort, toggleSort } = useSortableData<User, UserSortKey>(
     users,
@@ -47,7 +52,10 @@ export function AdminUsersPage() {
 
   const handleDelete = () => {
     deleteUsers([...selectedIds]);
+    const count = selectedIds.size;
     setSelectedIds(new Set());
+    // U4: announce deletion via live region
+    setDeleteAnnouncement(`${count} user${count > 1 ? "s" : ""} deleted.`);
   };
 
   const handleSave = (
@@ -66,12 +74,21 @@ export function AdminUsersPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* U4: live region to announce bulk actions */}
+      <div aria-live="polite" aria-atomic="true">
+        {deleteAnnouncement && (
+          <div className="mb-2 rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">
+            {deleteAnnouncement}
+          </div>
+        )}
+      </div>
+
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-2xl font-semibold text-slate-800">
+          <h1 className="text-2xl font-semibold text-slate-800">
             Admin — users
-          </div>
-          <div className="text-sm text-slate-400">{rangeLabel} users</div>
+          </h1>
+          <p className="text-sm text-slate-400">{rangeLabel} users</p>
         </div>
         {selectionCount > 0 && (
           <Button variant="danger" onClick={handleDelete}>

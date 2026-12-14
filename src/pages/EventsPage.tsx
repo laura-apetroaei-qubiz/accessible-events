@@ -30,8 +30,8 @@ export function EventsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <div className="text-2xl font-semibold text-slate-800">Events</div>
-        <div className="text-sm text-slate-400">Find something to attend.</div>
+        <h1 className="text-2xl font-semibold text-slate-800">Events</h1>
+        <p className="text-sm text-slate-400">Find something to attend.</p>
       </div>
 
       <EventFilters

@@ -18,6 +18,11 @@ interface BuyTicketModalProps {
   onPay: () => void;
 }
 
+/**
+ * Accessible buy-ticket modal.
+ * - Card fields have associated labels (B5)
+ * - Payment result is announced via aria-live region (B4)
+ */
 export function BuyTicketModal({
   open,
   event,
@@ -77,8 +82,10 @@ export function BuyTicketModal({
 
   return (
     <Modal open={open} title={`Buy ticket — ${event.name}`} onClose={onClose}>
+      {/* B4: payment result with aria-live for screen reader announcement */}
       {result && (
         <div
+          role="alert"
           className={`mb-4 rounded-md px-3 py-2 text-sm ${
             result.type === "success"
               ? "bg-green-50 text-green-700"
@@ -90,15 +97,22 @@ export function BuyTicketModal({
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        {/* B5: card fields with proper labels instead of placeholder-only */}
         <div className="flex flex-col gap-1">
+          <label htmlFor="card-number" className="text-sm font-medium text-slate-700">
+            Card number
+          </label>
           <input
+            id="card-number"
             value={card}
             onChange={(e) => setCard(e.target.value)}
-            placeholder="Card number"
+            placeholder="1234567890123456"
+            inputMode="numeric"
+            autoComplete="cc-number"
             className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400"
           />
           {cardError && (
-            <span className="text-xs text-red-500">{cardError}</span>
+            <span className="text-xs text-red-500" role="status">{cardError}</span>
           )}
         </div>
         <TextField
@@ -107,28 +121,41 @@ export function BuyTicketModal({
           onChange={(e) => setName(e.target.value)}
           placeholder="Jane Doe"
           error={nameError}
+          autoComplete="cc-name"
         />
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
+            <label htmlFor="card-expiry" className="text-sm font-medium text-slate-700">
+              Expiry date
+            </label>
             <input
+              id="card-expiry"
               value={expiry}
               onChange={(e) => setExpiry(e.target.value)}
               placeholder="MM/YY"
+              inputMode="numeric"
+              autoComplete="cc-exp"
               className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400"
             />
             {expiryError && (
-              <span className="text-xs text-red-500">{expiryError}</span>
+              <span className="text-xs text-red-500" role="status">{expiryError}</span>
             )}
           </div>
           <div className="flex flex-col gap-1">
+            <label htmlFor="card-cvc" className="text-sm font-medium text-slate-700">
+              CVC
+            </label>
             <input
+              id="card-cvc"
               value={cvc}
               onChange={(e) => setCvc(e.target.value)}
-              placeholder="CVC"
+              placeholder="123"
+              inputMode="numeric"
+              autoComplete="cc-csc"
               className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400"
             />
             {cvcError && (
-              <span className="text-xs text-red-500">{cvcError}</span>
+              <span className="text-xs text-red-500" role="status">{cvcError}</span>
             )}
           </div>
         </div>

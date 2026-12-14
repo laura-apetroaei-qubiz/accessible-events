@@ -19,9 +19,13 @@ export function EventFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-4">
+      {/* E2: label associated with input via htmlFor */}
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-500">Search</span>
+        <label htmlFor="event-search" className="text-xs font-medium text-slate-500">
+          Search
+        </label>
         <input
+          id="event-search"
           value={search}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder="Search events"
@@ -29,26 +33,33 @@ export function EventFilters({
         />
       </div>
 
+      {/* E1: location filter uses accessible Dropdown component */}
       <div className="flex flex-col gap-1">
-        <span className="text-xs font-medium text-slate-500">Location</span>
+        <span id="location-label" className="text-xs font-medium text-slate-500">
+          Location
+        </span>
         <Dropdown
           options={locationOptions}
           value={location}
           onChange={onLocationChange}
           placeholder="All locations"
+          aria-labelledby="location-label"
         />
       </div>
 
+      {/* E3: real button with descriptive name instead of icon-only span */}
       {(search || location) && (
-        <span
+        <button
+          type="button"
           onClick={() => {
             onSearchChange("");
             onLocationChange("");
           }}
-          className="cursor-pointer pb-2 text-sm text-slate-400 hover:text-slate-600"
+          className="pb-2 text-sm text-slate-400 hover:text-slate-600"
+          aria-label="Clear all filters"
         >
-          ✕
-        </span>
+          Clear filters
+        </button>
       )}
     </div>
   );

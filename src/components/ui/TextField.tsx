@@ -6,22 +6,41 @@ interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 /**
- * Basic labelled text input used across the forms.
+ * Accessible labelled text input (WCAG 1.3.1 / 4.1.2).
+ * - Label is associated via htmlFor/id pair
+ * - Error messages are tied to the input with aria-describedby
  */
 export function TextField({
   label,
   error,
   className = "",
+  id,
   ...rest
 }: TextFieldProps) {
+  const fieldId = id || `field-${Math.random().toString(36).slice(2, 9)}`;
+
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-sm font-medium text-slate-700">{label}</span>
+      {/* A1: real label element associated with input via htmlFor */}
+      <label htmlFor={fieldId} className="text-sm font-medium text-slate-700">
+        {label}
+      </label>
       <input
+        id={fieldId}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${fieldId}-error` : undefined}
         className={`rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 ${className}`}
         {...rest}
       />
-      {error && <span className="text-xs text-red-500">{error}</span>}
+      {error && (
+        <span
+          id={`${fieldId}-error`}
+          className="text-xs text-red-500"
+          role="alert"
+        >
+          {error}
+        </span>
+      )}
     </div>
   );
 }

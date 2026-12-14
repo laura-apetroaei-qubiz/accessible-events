@@ -56,21 +56,26 @@ export function RegisterPage() {
         </div>
 
         {formError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600" role="alert">
             {formError}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          {/* A2: proper labelled input instead of placeholder-only */}
           <div className="flex flex-col gap-1">
+            <label htmlFor="register-name" className="text-sm font-medium text-slate-700">
+              Full name
+            </label>
             <input
+              id="register-name"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
-              placeholder="Full name"
+              placeholder="Jane Doe"
               className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400"
             />
             {errors.name && (
-              <span className="text-xs text-red-500">{errors.name}</span>
+              <span className="text-xs text-red-500" role="status">{errors.name}</span>
             )}
           </div>
 
@@ -99,12 +104,18 @@ export function RegisterPage() {
             error={errors.confirmPassword}
           />
 
-          <div
-            className="flex cursor-pointer items-center gap-2 text-sm text-slate-600"
-            onClick={() => update("isAdmin", !form.isAdmin)}
-          >
-            <input type="checkbox" checked={form.isAdmin} readOnly />
-            <span>Register as an administrator</span>
+          {/* A4: real checkbox with label instead of div+readOnly input */}
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              id="register-admin"
+              checked={form.isAdmin}
+              onChange={(e) => update("isAdmin", e.target.checked)}
+              className="h-4 w-4 accent-brand-500"
+            />
+            <label htmlFor="register-admin" className="text-sm text-slate-600">
+              Register as an administrator
+            </label>
           </div>
 
           <Button type="submit" className="mt-2 w-full">

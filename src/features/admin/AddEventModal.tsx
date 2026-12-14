@@ -23,6 +23,12 @@ const EMPTY_FORM: NewEventInput = {
   maxPeople: 1,
 };
 
+/**
+ * Accessible add-event modal (WCAG 1.3.1 / 1.1.1).
+ * - Date/time fields have associated labels (N2)
+ * - File input has a label (N3)
+ * - Preview image has alt text (N3)
+ */
 export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
   const [form, setForm] = useState<NewEventInput>(EMPTY_FORM);
   const [errors, setErrors] = useState<ValidationErrors<NewEventInput>>({});
@@ -65,9 +71,13 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
           error={errors.name}
         />
 
+        {/* N3: file input with label + preview image with alt */}
         <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-slate-700">Image</span>
+          <label htmlFor="event-image" className="text-sm font-medium text-slate-700">
+            Image
+          </label>
           <input
+            id="event-image"
             type="file"
             accept="image/*"
             onChange={(e) => handleImage(e.target.files)}
@@ -75,39 +85,47 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
           {form.image && (
             <img
               src={form.image}
+              alt="Event image preview"
               className="mt-2 h-24 w-40 rounded object-cover"
             />
           )}
           {errors.image && (
-            <span className="text-xs text-red-500">{errors.image}</span>
+            <span className="text-xs text-red-500" role="status">{errors.image}</span>
           )}
         </div>
 
+        {/* N2: date/time fields with proper label association */}
         <div className="grid grid-cols-2 gap-4">
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700">Starts</span>
+            <label htmlFor="event-start" className="text-sm font-medium text-slate-700">
+              Start date and time
+            </label>
             <input
+              id="event-start"
               type="datetime-local"
               value={form.startDateTime}
               onChange={(e) => update("startDateTime", e.target.value)}
               className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800"
             />
             {errors.startDateTime && (
-              <span className="text-xs text-red-500">
+              <span className="text-xs text-red-500" role="status">
                 {errors.startDateTime}
               </span>
             )}
           </div>
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium text-slate-700">Ends</span>
+            <label htmlFor="event-end" className="text-sm font-medium text-slate-700">
+              End date and time
+            </label>
             <input
+              id="event-end"
               type="datetime-local"
               value={form.endDateTime}
               onChange={(e) => update("endDateTime", e.target.value)}
               className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800"
             />
             {errors.endDateTime && (
-              <span className="text-xs text-red-500">{errors.endDateTime}</span>
+              <span className="text-xs text-red-500" role="status">{errors.endDateTime}</span>
             )}
           </div>
         </div>

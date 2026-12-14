@@ -54,19 +54,22 @@ export function EventDetailPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <span
+      {/* G5: descriptive link name instead of vague "‹ Back" */}
+      <button
+        type="button"
         onClick={() => navigate(-1)}
-        className="cursor-pointer text-sm text-slate-400 hover:text-slate-600"
+        className="text-sm text-slate-400 hover:text-slate-600"
+        aria-label="Go back to previous page"
       >
         ‹ Back
-      </span>
+      </button>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        <img src={event.image} className="h-64 w-full object-cover" />
+        <img src={event.image} alt="" className="h-64 w-full object-cover" />
         <div className="flex flex-col gap-4 p-6">
-          <div className="text-2xl font-semibold text-slate-800">
+          <h1 className="text-2xl font-semibold text-slate-800">
             {event.name}
-          </div>
+          </h1>
           <div className="flex flex-wrap gap-6 text-sm text-slate-500">
             <span>{event.location}</span>
             <span>{formatDateTime(event.startDateTime)}</span>

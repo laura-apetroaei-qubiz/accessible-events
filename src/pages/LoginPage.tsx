@@ -26,12 +26,12 @@ export function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
       <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
         <div className="mb-6 text-center">
-          <div className="text-2xl font-semibold text-brand-600">Eventer</div>
-          <div className="text-sm text-slate-400">Log in to your account</div>
+          <h1 className="text-2xl font-semibold text-brand-600">Eventer</h1>
+          <p className="text-sm text-slate-400">Log in to your account</p>
         </div>
 
         {error && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
             {error}
           </div>
         )}

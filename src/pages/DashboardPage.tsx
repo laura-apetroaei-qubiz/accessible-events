@@ -26,17 +26,21 @@ export function DashboardPage() {
 
   return (
     <div className="flex flex-col gap-10">
+      {/* D1: greeting as heading for proper heading hierarchy */}
       <div>
-        <div className="text-2xl font-semibold text-slate-800">
+        <h1 className="text-2xl font-semibold text-slate-800">
           Hello, {currentUser?.name?.split(" ")[0]}
-        </div>
-        <div className="text-sm text-slate-400">
+        </h1>
+        <p className="text-sm text-slate-400">
           Here is what is happening with your events.
-        </div>
+        </p>
       </div>
 
-      <section className="flex flex-col gap-4">
-        <div className="text-lg font-semibold text-slate-800">My events</div>
+      {/* D1: section titles are now proper <h2> elements in correct order */}
+      <section aria-labelledby="my-events-title">
+        <h2 id="my-events-title" className="text-lg font-semibold text-slate-800">
+          My events
+        </h2>
         {myEvents.length === 0 ? (
           <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-400">
             You have not signed up for any events yet.
@@ -56,10 +60,10 @@ export function DashboardPage() {
         )}
       </section>
 
-      <section className="flex flex-col gap-4">
-        <div className="text-lg font-semibold text-slate-800">
+      <section aria-labelledby="upcoming-events-title">
+        <h2 id="upcoming-events-title" className="text-lg font-semibold text-slate-800">
           Upcoming events
-        </div>
+        </h2>
         <Carousel
           items={upcomingEvents}
           perView={4}

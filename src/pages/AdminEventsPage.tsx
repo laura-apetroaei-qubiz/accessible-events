@@ -18,12 +18,12 @@ export function AdminEventsPage() {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <div>
-          <div className="text-2xl font-semibold text-slate-800">
+          <h1 className="text-2xl font-semibold text-slate-800">
             All events
-          </div>
-          <div className="text-sm text-slate-400">
+          </h1>
+          <p className="text-sm text-slate-400">
             {events.length} events in the platform.
-          </div>
+          </p>
         </div>
         <Button onClick={() => setModalOpen(true)}>Add event</Button>
       </div>

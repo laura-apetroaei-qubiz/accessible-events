@@ -5,12 +5,6 @@ interface ChatMessage {
   text: string;
 }
 
-/**
- * NOTE (workshop): this "Eva" support chatbot has intentionally planted chatbot
- * accessibility issues, based on
- * https://www.makethingsaccessible.com/guides/chatbots-and-web-accessibility-addressing-usability-issues-and-embracing-inclusive-design/
- */
-
 const CANNED_REPLIES: { match: RegExp; reply: string }[] = [
   {
     match: /ticket|buy|book|payment|pay/i,
@@ -52,12 +46,10 @@ export function ChatbotWidget() {
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const liveRegionRef = useRef<HTMLDivElement>(null);
 
-  // Pop-up appears on its own a moment after load, interrupting the user.
-  useEffect(() => {
-    const timer = window.setTimeout(() => setOpen(true), 10000);
-    return () => window.clearTimeout(timer);
-  }, []);
+  // C1: Open only on explicit user action — removed auto-open timer
 
   // Keep the transcript scrolled to the newest message.
   useEffect(() => {
@@ -65,6 +57,23 @@ export function ChatbotWidget() {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages, open]);
+
+  // Announce new bot messages via aria-live region (C6)
+  useEffect(() => {
+    if (liveRegionRef.current && open) {
+      const lastBotMsg = [...messages].reverse().find((m) => m.from === "bot");
+      if (lastBotMsg) {
+        liveRegionRef.current.textContent = lastBotMsg.text;
+      }
+    }
+  }, [messages, open]);
+
+  // Move focus into chat when opened (C5)
+  useEffect(() => {
+    if (open && inputRef.current) {
+      inputRef.current.focus();
+    }
+  }, [open]);
 
   const send = () => {
     const text = draft.trim();
@@ -79,30 +88,55 @@ export function ChatbotWidget() {
     }, 700);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+    if (e.key === "Escape" && open) {
+      setOpen(false);
+    }
+  };
+
   return (
-    <div className="fixed bottom-5 right-5 z-[9999]">
+    <div className="fixed bottom-5 right-5 z-[9999]" aria-label="Eva chat support">
+      {/* C4: dialog semantics */}
       {open && (
-        <div className="mb-3 flex h-96 w-80 flex-col overflow-hidden rounded-xl bg-white shadow-2xl">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Eva Event Assistant chat"
+          className="mb-3 flex h-96 w-80 flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+        >
           <div className="flex items-center justify-between bg-brand-500 px-4 py-3 text-white">
             <span className="text-sm font-semibold">Eva — Event Assistant</span>
-            <span
+            {/* C9: real button with accessible name instead of bare × glyph */}
+            <button
+              type="button"
               onClick={() => setOpen(false)}
-              className="cursor-pointer text-lg leading-none"
+              aria-label="Close chat"
+              className="cursor-pointer rounded-md p-1 text-lg leading-none text-white hover:bg-brand-600"
             >
               ×
-            </span>
+            </button>
           </div>
+
+          {/* C6: aria-live polite region for bot messages */}
+          <div aria-live="polite" className="sr-only" ref={liveRegionRef} />
 
           <div
             ref={listRef}
             className="flex-1 space-y-2 overflow-y-auto px-3 py-3"
+            role="log"
+            aria-label="Chat messages"
           >
             {messages.map((m, i) => (
               <div
                 key={i}
                 className={
                   m.from === "bot"
-                    ? "max-w-[80%] rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-300"
+                    // C10: higher contrast text color (slate-600 instead of slate-300)
+                    ? "max-w-[80%] rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-600"
                     : "ml-auto max-w-[80%] rounded-lg bg-brand-500/90 px-3 py-2 text-sm text-white"
                 }
               >
@@ -112,33 +146,41 @@ export function ChatbotWidget() {
           </div>
 
           <div className="flex items-center gap-2 border-t border-slate-200 px-3 py-2">
+            {/* C7: associated label + visible placeholder */}
+            <label htmlFor="chat-input" className="sr-only">
+              Type a message
+            </label>
             <input
+              id="chat-input"
+              ref={inputRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  send();
-                }
-              }}
+              onKeyDown={handleKeyDown}
               placeholder="Type a message…"
               className="flex-1 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-700 placeholder:text-slate-300"
             />
-            <div
+            {/* C8: real button with aria-label instead of icon-only div */}
+            <button
+              type="button"
               onClick={send}
-              className="cursor-pointer select-none rounded-md bg-brand-500 px-3 py-2 text-white"
+              aria-label="Send message"
+              className="rounded-md bg-brand-500 px-3 py-2 text-white"
             >
               ➤
-            </div>
+            </button>
           </div>
         </div>
       )}
 
-      <div
+      {/* Launcher: C2 real button instead of div+onClick */}
+      <button
+        type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-label={open ? "Close Eva chat" : "Open Eva chat"}
         className="ml-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-brand-500 text-2xl text-white shadow-lg hover:bg-brand-600"
       >
         💬
-      </div>
+      </button>
     </div>
   );
 }
