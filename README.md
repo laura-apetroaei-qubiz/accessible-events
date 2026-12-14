@@ -54,6 +54,17 @@ workshop runs.
   delete and per-user editing.
 - **Admin — All events** (admin only) — full event list plus an Add Event form.
 
+## Accessibility behavior
+
+- Modals and chat use native modal dialogs: background content is inert, focus
+  stays inside the topmost dialog, Escape closes it, and focus returns to its opener.
+- Eva chat opens only when its launcher is activated. New chat messages use one
+  polite live log to avoid duplicate announcements.
+- Carousel navigation announces the visible range, total items, and the number
+  of newly shown items (including overlapping windows at the end).
+- Validation errors are alerts associated with their invalid fields, including
+  payment details, event dates, and image upload failures.
+
 ## Deploying (for devs during the workshop)
 
 The app is a static SPA. On Netlify/Vercel:

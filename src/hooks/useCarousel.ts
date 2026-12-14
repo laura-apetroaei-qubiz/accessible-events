@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export interface UseCarouselResult<T> {
   visibleItems: T[];
@@ -16,9 +16,14 @@ export function useCarousel<T>(
   items: T[],
   perView: number,
 ): UseCarouselResult<T> {
-  const [startIndex, setStartIndex] = useState(0);
+  const [requestedStartIndex, setStartIndex] = useState(0);
 
   const maxStart = Math.max(0, items.length - perView);
+  const startIndex = Math.min(requestedStartIndex, maxStart);
+
+  useEffect(() => {
+    setStartIndex((index) => Math.min(index, maxStart));
+  }, [maxStart]);
 
   const visibleItems = useMemo(
     () => items.slice(startIndex, startIndex + perView),

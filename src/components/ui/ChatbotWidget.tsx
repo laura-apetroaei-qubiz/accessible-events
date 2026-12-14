@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Dialog } from "./Dialog";
 
 interface ChatMessage {
   from: "bot" | "user";
@@ -47,9 +48,6 @@ export function ChatbotWidget() {
   ]);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const liveRegionRef = useRef<HTMLDivElement>(null);
-
-  // C1: Open only on explicit user action — removed auto-open timer
 
   // Keep the transcript scrolled to the newest message.
   useEffect(() => {
@@ -58,23 +56,6 @@ export function ChatbotWidget() {
     }
   }, [messages, open]);
 
-  // Announce new bot messages via aria-live region (C6)
-  useEffect(() => {
-    if (liveRegionRef.current && open) {
-      const lastBotMsg = [...messages].reverse().find((m) => m.from === "bot");
-      if (lastBotMsg) {
-        liveRegionRef.current.textContent = lastBotMsg.text;
-      }
-    }
-  }, [messages, open]);
-
-  // Move focus into chat when opened (C5)
-  useEffect(() => {
-    if (open && inputRef.current) {
-      inputRef.current.focus();
-    }
-  }, [open]);
-
   const send = () => {
     const text = draft.trim();
     if (!text) {
@@ -82,7 +63,6 @@ export function ChatbotWidget() {
     }
     setMessages((prev) => [...prev, { from: "user", text }]);
     setDraft("");
-    // Bot "thinks" and replies silently — no live-region announcement.
     window.setTimeout(() => {
       setMessages((prev) => [...prev, { from: "bot", text: getReply(text) }]);
     }, 700);
@@ -93,20 +73,17 @@ export function ChatbotWidget() {
       e.preventDefault();
       send();
     }
-    if (e.key === "Escape" && open) {
-      setOpen(false);
-    }
   };
 
   return (
     <div className="fixed bottom-5 right-5 z-[9999]" aria-label="Eva chat support">
-      {/* C4: dialog semantics */}
-      {open && (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <Dialog
+          open={open}
+          onClose={() => setOpen(false)}
+          initialFocusRef={inputRef}
+          id="eva-chat"
           aria-label="Eva Event Assistant chat"
-          className="mb-3 flex h-96 w-80 flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+          className="fixed bottom-24 left-auto right-5 top-auto m-0 flex h-96 max-h-[80vh] w-80 max-w-[90vw] flex-col overflow-hidden rounded-xl bg-white p-0 shadow-2xl backdrop:bg-black/40"
         >
           <div className="flex items-center justify-between bg-brand-500 px-4 py-3 text-white">
             <span className="text-sm font-semibold">Eva — Event Assistant</span>
@@ -121,14 +98,13 @@ export function ChatbotWidget() {
             </button>
           </div>
 
-          {/* C6: aria-live polite region for bot messages */}
-          <div aria-live="polite" className="sr-only" ref={liveRegionRef} />
-
           <div
             ref={listRef}
             className="flex-1 space-y-2 overflow-y-auto px-3 py-3"
             role="log"
             aria-label="Chat messages"
+            aria-live="polite"
+            aria-relevant="additions"
           >
             {messages.map((m, i) => (
               <div
@@ -169,13 +145,15 @@ export function ChatbotWidget() {
               ➤
             </button>
           </div>
-        </div>
-      )}
+        </Dialog>
 
       {/* Launcher: C2 real button instead of div+onClick */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={open ? "eva-chat" : undefined}
         aria-label={open ? "Close Eva chat" : "Open Eva chat"}
         className="ml-auto flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-brand-500 text-2xl text-white shadow-lg hover:bg-brand-600"
       >

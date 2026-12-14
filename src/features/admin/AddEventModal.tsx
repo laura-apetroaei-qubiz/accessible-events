@@ -45,8 +45,18 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
     if (!file) {
       return;
     }
-    const dataUrl = await readFileAsDataUrl(file);
-    update("image", dataUrl);
+    try {
+      const dataUrl = await readFileAsDataUrl(file);
+      update("image", dataUrl);
+      setErrors((current) => ({ ...current, image: undefined }));
+    } catch (error) {
+      setErrors((current) => ({
+        ...current,
+        image: error instanceof Error
+          ? `Unable to read image: ${error.message}`
+          : "Unable to read image. Please choose another file.",
+      }));
+    }
   };
 
   const handleSubmit = (event: React.FormEvent) => {
@@ -63,7 +73,7 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
 
   return (
     <Modal open={open} title="Add event" onClose={onClose}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
         <TextField
           label="Event name"
           value={form.name}
@@ -80,6 +90,8 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
             id="event-image"
             type="file"
             accept="image/*"
+            aria-invalid={!!errors.image}
+            aria-describedby={errors.image ? "event-image-error" : undefined}
             onChange={(e) => handleImage(e.target.files)}
           />
           {form.image && (
@@ -90,44 +102,26 @@ export function AddEventModal({ open, onClose, onCreate }: AddEventModalProps) {
             />
           )}
           {errors.image && (
-            <span className="text-xs text-red-500" role="status">{errors.image}</span>
+            <span id="event-image-error" className="text-xs text-red-500" role="alert">{errors.image}</span>
           )}
         </div>
 
         {/* N2: date/time fields with proper label association */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="flex flex-col gap-1">
-            <label htmlFor="event-start" className="text-sm font-medium text-slate-700">
-              Start date and time
-            </label>
-            <input
-              id="event-start"
+            <TextField
+              label="Start date and time"
               type="datetime-local"
               value={form.startDateTime}
               onChange={(e) => update("startDateTime", e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800"
+              error={errors.startDateTime}
             />
-            {errors.startDateTime && (
-              <span className="text-xs text-red-500" role="status">
-                {errors.startDateTime}
-              </span>
-            )}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="event-end" className="text-sm font-medium text-slate-700">
-              End date and time
-            </label>
-            <input
-              id="event-end"
+            <TextField
+              label="End date and time"
               type="datetime-local"
               value={form.endDateTime}
               onChange={(e) => update("endDateTime", e.target.value)}
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800"
+              error={errors.endDateTime}
             />
-            {errors.endDateTime && (
-              <span className="text-xs text-red-500" role="status">{errors.endDateTime}</span>
-            )}
-          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">

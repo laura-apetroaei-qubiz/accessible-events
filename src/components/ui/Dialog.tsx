@@ -1,0 +1,110 @@
+import { useLayoutEffect, useRef } from "react";
+import type { DialogHTMLAttributes, RefObject } from "react";
+
+interface DialogProps extends Omit<DialogHTMLAttributes<HTMLDialogElement>, "open" | "onClose"> {
+  open: boolean;
+  onClose: () => void;
+  initialFocusRef?: RefObject<HTMLElement>;
+}
+
+const activeDialogs: HTMLDialogElement[] = [];
+
+function getTabStops(dialog: HTMLDialogElement) {
+  return Array.from(
+    dialog.querySelectorAll<HTMLElement>(
+      'button, a[href], input, select, textarea, [tabindex], [contenteditable="true"]',
+    ),
+  ).filter((element) => {
+    if (element.tabIndex < 0 || element.matches(":disabled") || element.closest("[hidden], [inert]")) {
+      return false;
+    }
+    for (let node: HTMLElement | null = element; node && node !== dialog; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden") return false;
+    }
+    return true;
+  }).sort((a, b) => (a.tabIndex || Infinity) - (b.tabIndex || Infinity));
+}
+
+/** Native modality makes the background inert, including for assistive technology. */
+export function Dialog({ open, onClose, initialFocusRef, children, ...props }: DialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    activeDialogs.push(dialog);
+    const isTopmost = () => activeDialogs[activeDialogs.length - 1] === dialog;
+    const focusInside = () => {
+      const target = initialFocusRef?.current;
+      (target && dialog.contains(target) && !target.matches(":disabled")
+        ? target
+        : getTabStops(dialog)[0] ?? dialog).focus();
+    };
+    focusInside();
+
+    const containFocus = (event: FocusEvent) => {
+      if (isTopmost() && event.target instanceof Node && !dialog.contains(event.target)) {
+        focusInside();
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!isTopmost()) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        onCloseRef.current();
+      }
+      if (event.key !== "Tab") return;
+      const stops = getTabStops(dialog);
+      const first = stops[0] ?? dialog;
+      const last = stops[stops.length - 1] ?? dialog;
+      if (!stops.length || !stops.includes(document.activeElement as HTMLElement)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      } else if (document.activeElement === (event.shiftKey ? first : last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    document.addEventListener("focusin", containFocus);
+    document.addEventListener("keydown", handleKeyDown, true);
+    return () => {
+      const wasTopmost = isTopmost();
+      activeDialogs.splice(activeDialogs.indexOf(dialog), 1);
+      document.removeEventListener("focusin", containFocus);
+      document.removeEventListener("keydown", handleKeyDown, true);
+      dialog.close();
+      if (wasTopmost && trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, [open, initialFocusRef]);
+
+  if (!open) return null;
+
+  return (
+    <dialog
+      {...props}
+      ref={dialogRef}
+      tabIndex={-1}
+      aria-modal="true"
+      onCancel={(event) => {
+        event.preventDefault();
+        onCloseRef.current();
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) {
+          onCloseRef.current();
+        }
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
