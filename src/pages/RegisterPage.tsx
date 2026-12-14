@@ -14,6 +14,8 @@ const EMPTY_FORM: RegisterInput = {
   isAdmin: false,
 };
 
+const FIELD_ORDER = ["name", "email", "password", "confirmPassword"] as const;
+
 export function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
@@ -25,14 +27,21 @@ export function RegisterPage() {
     key: K,
     value: RegisterInput[K],
   ) => {
-    setForm((current) => ({ ...current, [key]: value }));
+    const next = { ...form, [key]: value };
+    setForm(next);
+    setErrors((current) => ({ ...current, [key]: validateRegister(next)[key] }));
+    setFormError("");
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const validation = validateRegister(form);
-    setErrors(validation);
-    if (Object.keys(validation).length > 0) {
+    setFormError("");
+    const invalidField = FIELD_ORDER.find((key) => validation[key]);
+    if (invalidField) {
+      setErrors((current) => ({ ...current, [invalidField]: validation[invalidField] }));
+      const input = event.currentTarget.elements.namedItem(invalidField);
+      if (input instanceof HTMLElement) input.focus();
       return;
     }
     const result = register(form);
@@ -65,6 +74,7 @@ export function RegisterPage() {
           {/* A2: proper labelled input instead of placeholder-only */}
             <TextField
               label="Full name"
+              name="name"
               value={form.name}
               onChange={(e) => update("name", e.target.value)}
               placeholder="Jane Doe"
@@ -73,6 +83,7 @@ export function RegisterPage() {
 
           <TextField
             label="Email"
+            name="email"
             type="email"
             value={form.email}
             onChange={(e) => update("email", e.target.value)}
@@ -81,6 +92,7 @@ export function RegisterPage() {
           />
           <TextField
             label="Password"
+            name="password"
             type="password"
             value={form.password}
             onChange={(e) => update("password", e.target.value)}
@@ -89,6 +101,7 @@ export function RegisterPage() {
           />
           <TextField
             label="Confirm password"
+            name="confirmPassword"
             type="password"
             value={form.confirmPassword}
             onChange={(e) => update("confirmPassword", e.target.value)}

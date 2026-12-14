@@ -101,6 +101,7 @@ export function ChatbotWidget() {
           <div
             ref={listRef}
             className="flex-1 space-y-2 overflow-y-auto px-3 py-3"
+            tabIndex={0}
             role="log"
             aria-label="Chat messages"
             aria-live="polite"

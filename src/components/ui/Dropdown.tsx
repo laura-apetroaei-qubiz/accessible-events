@@ -32,15 +32,23 @@ export function Dropdown<T extends string>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
 
-  useEffect(() => {
-    if (!open) {
-      setHighlightedIndex(0);
-      return;
-    }
-    // Find the index of the currently selected option
+  const openList = () => {
     const idx = options.findIndex((o) => o.value === value);
     setHighlightedIndex(idx >= 0 ? idx : 0);
-  }, [open, value, options]);
+    setOpen(true);
+  };
+
+  const closeList = (restoreFocus: boolean) => {
+    setOpen(false);
+    if (restoreFocus) triggerRef.current?.focus();
+  };
+
+  // Move DOM focus to the highlighted option so Enter/Space act on it.
+  useEffect(() => {
+    if (!open) return;
+    const item = listRef.current?.children[highlightedIndex];
+    if (item instanceof HTMLElement) item.focus();
+  }, [open, highlightedIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -58,23 +66,20 @@ export function Dropdown<T extends string>({
 
   const handleSelect = (next: T) => {
     onChange(next);
-    setOpen(false);
+    closeList(true);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") {
+    if (["Enter", " ", "ArrowDown", "ArrowUp"].includes(e.key)) {
       e.preventDefault();
-      setOpen(true);
+      openList();
     } else if (e.key === "Escape") {
       setOpen(false);
       triggerRef.current?.blur();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      setOpen(true);
     }
   };
 
-  const handleItemKeyDown = (e: KeyboardEvent<HTMLLIElement>, index: number) => {
+  const handleItemKeyDown = (e: KeyboardEvent<HTMLLIElement>) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
       setHighlightedIndex((prev) => Math.min(prev + 1, options.length - 1));
@@ -83,10 +88,13 @@ export function Dropdown<T extends string>({
       setHighlightedIndex((prev) => Math.max(prev - 1, 0));
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
-      handleSelect(options[index].value);
+      handleSelect(options[highlightedIndex].value);
     } else if (e.key === "Escape") {
-      setOpen(false);
-      triggerRef.current?.focus();
+      e.preventDefault();
+      closeList(true);
+    } else if (e.key === "Tab") {
+      // Return focus to the trigger so the native Tab continues from there.
+      closeList(true);
     }
   };
 
@@ -101,7 +109,7 @@ export function Dropdown<T extends string>({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-labelledby={ariaLabelledBy}
-        onClick={() => setOpen((current) => !current)}
+        onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={handleKeyDown}
         className="flex w-full cursor-pointer items-center justify-between rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700"
       >
@@ -130,7 +138,7 @@ export function Dropdown<T extends string>({
                   ? "bg-brand-50 font-medium"
                   : "hover:bg-brand-50"
               }`}
-              onKeyDown={(e) => handleItemKeyDown(e, index)}
+              onKeyDown={handleItemKeyDown}
             >
               {option.label}
             </li>

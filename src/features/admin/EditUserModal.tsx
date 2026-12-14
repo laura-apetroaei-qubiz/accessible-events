@@ -52,9 +52,7 @@ export function EditUserModal({ user, onClose, onSave }: EditUserModalProps) {
           value={name}
           onChange={(e) => {
             setName(e.target.value);
-            if (error) {
-              setError("");
-            }
+            setError(e.target.value.trim() ? "" : "Name is required.");
           }}
           error={error}
         />

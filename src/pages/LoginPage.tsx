@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { isValidEmail } from "@/lib/validation";
 import { DEMO_CREDENTIALS } from "@/data/seedUsers";
 
 export function LoginPage() {
@@ -11,13 +12,28 @@ export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const [emailError, setEmailError] = useState("");
+  const [passwordError, setPasswordError] = useState("");
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const validateEmail = (value: string) =>
+    !value.trim() ? "Email is required." : !isValidEmail(value) ? "Enter a valid email address." : "";
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (validateEmail(email) || !password) {
+      const invalidField = validateEmail(email) ? "email" : "password";
+      if (invalidField === "email") setEmailError(validateEmail(email));
+      else setPasswordError("Password is required.");
+      const input = event.currentTarget.elements.namedItem(invalidField);
+      if (input instanceof HTMLElement) input.focus();
+      return;
+    }
     const result = login({ email, password });
     if (result.ok) {
       navigate("/dashboard");
     } else {
+      setAttempt((current) => current + 1);
       setError(result.error ?? "Unable to log in.");
     }
   };
@@ -31,24 +47,36 @@ export function LoginPage() {
         </div>
 
         {error && (
-          <div role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div key={attempt} role="alert" className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
             {error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
           <TextField
             label="Email"
+            name="email"
             type="email"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setEmailError(validateEmail(e.target.value));
+              setError("");
+            }}
+            error={emailError}
             placeholder="you@example.com"
           />
           <TextField
             label="Password"
+            name="password"
             type="password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setPasswordError(e.target.value ? "" : "Password is required.");
+              setError("");
+            }}
+            error={passwordError}
             placeholder="••••••••"
           />
           <Button type="submit" className="mt-2 w-full">

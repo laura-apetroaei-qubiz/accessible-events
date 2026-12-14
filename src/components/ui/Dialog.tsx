@@ -65,6 +65,11 @@ export function Dialog({ open, onClose, initialFocusRef, children, ...props }: D
       const first = stops[0] ?? dialog;
       const last = stops[stops.length - 1] ?? dialog;
       const activeElement = document.activeElement;
+      // Elements focusable without being in `stops` (e.g. Chrome's keyboard-focusable
+      // scroll containers) keep native Tab order instead of being bounced to the start.
+      const isUntrackedInside = activeElement instanceof HTMLElement &&
+        activeElement !== dialog && dialog.contains(activeElement) && !stops.includes(activeElement);
+      if (isUntrackedInside) return;
       if (!stops.length || !(activeElement instanceof HTMLElement) || !stops.includes(activeElement)) {
         event.preventDefault();
         (event.shiftKey ? last : first).focus();

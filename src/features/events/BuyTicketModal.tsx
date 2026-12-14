@@ -34,19 +34,25 @@ export function BuyTicketModal({
   const [name, setName] = useState("");
   const [expiry, setExpiry] = useState("");
   const [cvc, setCvc] = useState("");
+  const [paymentAttempt, setPaymentAttempt] = useState(0);
+  const [touched, setTouched] = useState({ card: false, name: false, expiry: false, cvc: false });
 
   const handleSubmit = (formEvent: React.FormEvent) => {
     formEvent.preventDefault();
+    if (!isComplete) return;
+    setPaymentAttempt((current) => current + 1);
     onPay();
   };
 
   const isCardValid = /^\d{16}$/.test(card);
   const cardError =
-    card !== "" && !isCardValid ? "Card number must be exactly 16 digits." : "";
+    !touched.card ? "" : card === "" ? "Card number is required."
+      : !isCardValid ? "Card number must be exactly 16 digits." : "";
 
   const isNameValid = /^[A-Za-z\s]+$/.test(name.trim());
   const nameError =
-    name !== "" && !isNameValid ? "Name must only contain letters." : "";
+    !touched.name ? "" : !name.trim() ? "Name on card is required."
+      : !isNameValid ? "Name must only contain letters." : "";
 
   const expiryFormatMatch = /^(\d{2})\/(\d{2})$/.exec(expiry);
   const isExpiryFormatValid = expiryFormatMatch !== null;
@@ -68,15 +74,17 @@ export function BuyTicketModal({
   })();
   const isExpiryValid = isExpiryFormatValid && isExpiryDateValid;
   const expiryError =
-    expiry !== "" && !isExpiryFormatValid
+    !touched.expiry ? "" : expiry === "" ? "Expiry date is required."
+      : !isExpiryFormatValid
       ? "Enter the expiry date in MM/YY format."
-      : expiry !== "" && !isExpiryDateValid
+      : !isExpiryDateValid
         ? "Enter a valid, non-expired date."
         : "";
 
   const isCvcValid = /^\d{3}$/.test(cvc);
   const cvcError =
-    cvc !== "" && !isCvcValid ? "CVC must be exactly 3 digits." : "";
+    !touched.cvc ? "" : cvc === "" ? "CVC is required."
+      : !isCvcValid ? "CVC must be exactly 3 digits." : "";
 
   const isComplete = isCardValid && isNameValid && isExpiryValid && isCvcValid;
 
@@ -85,7 +93,9 @@ export function BuyTicketModal({
       {/* B4: payment result with aria-live for screen reader announcement */}
       {result && (
         <div
-          role="alert"
+          key={paymentAttempt}
+          role={result.type === "error" ? "alert" : "status"}
+          aria-atomic="true"
           className={`mb-4 rounded-md px-3 py-2 text-sm ${
             result.type === "success"
               ? "bg-green-50 text-green-700"
@@ -96,12 +106,24 @@ export function BuyTicketModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <form
+        onSubmit={handleSubmit}
+        onKeyDown={(e) => {
+          // Payment must be confirmed explicitly via "Pay now", not by pressing Enter in a field.
+          if (e.key === "Enter" && e.target instanceof HTMLInputElement) {
+            e.preventDefault();
+          }
+        }}
+        className="flex flex-col gap-4"
+      >
         {/* B5: card fields with proper labels instead of placeholder-only */}
           <TextField
             label="Card number"
             value={card}
-            onChange={(e) => setCard(e.target.value)}
+            onChange={(e) => {
+              setCard(e.target.value);
+              setTouched((current) => ({ ...current, card: true }));
+            }}
             placeholder="1234567890123456"
             inputMode="numeric"
             autoComplete="cc-number"
@@ -110,7 +132,10 @@ export function BuyTicketModal({
         <TextField
           label="Name on card"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setTouched((current) => ({ ...current, name: true }));
+          }}
           placeholder="Jane Doe"
           error={nameError}
           autoComplete="cc-name"
@@ -119,7 +144,10 @@ export function BuyTicketModal({
             <TextField
               label="Expiry date"
               value={expiry}
-              onChange={(e) => setExpiry(e.target.value)}
+              onChange={(e) => {
+                setExpiry(e.target.value);
+                setTouched((current) => ({ ...current, expiry: true }));
+              }}
               placeholder="MM/YY"
               inputMode="numeric"
               autoComplete="cc-exp"
@@ -128,7 +156,10 @@ export function BuyTicketModal({
             <TextField
               label="CVC"
               value={cvc}
-              onChange={(e) => setCvc(e.target.value)}
+              onChange={(e) => {
+                setCvc(e.target.value);
+                setTouched((current) => ({ ...current, cvc: true }));
+              }}
               placeholder="123"
               inputMode="numeric"
               autoComplete="cc-csc"

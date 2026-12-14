@@ -16,6 +16,7 @@ export function EventFilters({
   locations,
 }: EventFiltersProps) {
   const locationOptions = locations.map((value) => ({ label: value, value }));
+  const hasFilters = Boolean(search || location);
 
   return (
     <div className="flex flex-wrap items-end gap-4">
@@ -47,20 +48,25 @@ export function EventFilters({
         />
       </div>
 
-      {/* E3: real button with descriptive name instead of icon-only span */}
-      {(search || location) && (
-        <button
-          type="button"
-          onClick={() => {
-            onSearchChange("");
-            onLocationChange("");
-          }}
-          className="pb-2 text-sm text-slate-400 hover:text-slate-600"
-          aria-label="Clear all filters"
-        >
-          Clear filters
-        </button>
-      )}
+      {/* E3: real button with descriptive name instead of icon-only span.
+          Always rendered so focus isn't lost to <body> after clearing. */}
+      <button
+        type="button"
+        aria-disabled={!hasFilters}
+        onClick={() => {
+          if (!hasFilters) return;
+          onSearchChange("");
+          onLocationChange("");
+        }}
+        className={`pb-2 text-sm ${
+          hasFilters
+            ? "text-slate-400 hover:text-slate-600"
+            : "cursor-not-allowed text-slate-300"
+        }`}
+        aria-label="Clear all filters"
+      >
+        Clear filters
+      </button>
     </div>
   );
 }

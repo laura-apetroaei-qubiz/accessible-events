@@ -29,6 +29,18 @@ describe("Dropdown", () => {
     expect(handleChange).toHaveBeenCalledWith("london");
   });
 
+  it("selects the option highlighted with arrow keys on Enter", async () => {
+    const user = userEvent.setup();
+    const handleChange = vi.fn();
+    render(<Dropdown options={options} value="" onChange={handleChange} />);
+
+    screen.getByRole("button").focus();
+    await user.keyboard("{Enter}{ArrowDown}{Enter}");
+
+    expect(handleChange).toHaveBeenCalledWith("london");
+    expect(screen.getByRole("button")).toHaveFocus();
+  });
+
   it("shows the selected label", () => {
     render(<Dropdown options={options} value="berlin" onChange={() => {}} />);
     expect(screen.getByText("Berlin")).toBeInTheDocument();

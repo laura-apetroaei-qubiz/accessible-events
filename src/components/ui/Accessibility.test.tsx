@@ -195,30 +195,48 @@ describe("error announcements", () => {
     expect(input.id).toBe(id);
     expect(input).toHaveAttribute("aria-invalid", "true");
     expect(input).toHaveAccessibleDescription("Use your full name. Name is required.");
-    expect(screen.getByRole("alert")).toHaveTextContent("Name is required.");
+    expect(screen.getByRole("status")).toHaveTextContent("Name is required.");
+    expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite");
   });
 
-  it("announces registration errors and links the full-name error", async () => {
+  it("announces only the edited registration field, and submits focus the first invalid field", async () => {
     const user = userEvent.setup();
     render(<MemoryRouter><RegisterPage /></MemoryRouter>);
+    const email = screen.getByLabelText("Email");
+    await user.type(email, "bad");
+    expect(email).toHaveAccessibleDescription("Enter a valid email address.");
+    expect(screen.getAllByRole("status").filter((region) => region.textContent)).toHaveLength(1);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    await user.clear(email);
+    await user.type(email, "jane@example.com");
+    expect(email).toHaveAttribute("aria-invalid", "false");
+    expect(screen.getAllByRole("status").every((region) => !region.textContent)).toBe(true);
     await user.click(screen.getByRole("button", { name: "Create account" }));
-    expect(screen.getAllByRole("alert")).toHaveLength(3);
-    expect(screen.getByLabelText("Full name")).toHaveAccessibleDescription("Name is required.");
-    expect(screen.getByLabelText("Full name")).toHaveAttribute("aria-invalid", "true");
+    const name = screen.getByLabelText("Full name");
+    expect(name).toHaveFocus();
+    expect(name).toHaveAccessibleDescription("Name is required.");
+    expect(screen.getAllByRole("status").filter((region) => region.textContent)).toHaveLength(1);
+    await user.type(name, "Jane");
+    expect(name).toHaveAttribute("aria-invalid", "false");
+    await user.type(screen.getByLabelText("Password", { exact: true }), "a");
+    expect(screen.getByText("Password must be at least 6 characters.")).toHaveAttribute("role", "status");
   });
 
-  it("announces all event validation errors and image read failures", async () => {
+  it("announces event errors as their inputs change, including image read failures", async () => {
     const user = userEvent.setup();
     render(<AddEventModal open onClose={vi.fn()} onCreate={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: "Create event" }));
-    expect(screen.getAllByRole("alert")).toHaveLength(4);
-    for (const label of ["Event name", "Image", "Start date and time", "End date and time"]) {
-      expect(screen.getByLabelText(label)).toHaveAttribute("aria-invalid", "true");
-      expect(screen.getByLabelText(label)).toHaveAccessibleDescription();
-    }
+    expect(screen.getAllByRole("status").filter((region) => region.textContent)).toHaveLength(1);
+    expect(screen.getByLabelText("Event name")).toHaveFocus();
+    await user.type(screen.getByLabelText("Event name"), "Conference");
+    fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: "2027-01-02T10:00" } });
+    fireEvent.change(screen.getByLabelText("End date and time"), { target: { value: "2027-01-01T10:00" } });
+    expect(screen.getByLabelText("End date and time")).toHaveAccessibleDescription("End must be after the start.");
+    expect(screen.getByText("End must be after the start.")).toHaveAttribute("role", "status");
     vi.mocked(readFileAsDataUrl).mockRejectedValueOnce(new Error("File could not be read."));
     await user.upload(screen.getByLabelText("Image"), new File(["image"], "event.png", { type: "image/png" }));
-    expect(await screen.findByText("Unable to read image: File could not be read.")).toHaveAttribute("role", "alert");
+    expect(await screen.findByText("Unable to read image: File could not be read.")).toHaveAttribute("role", "status");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("announces payment field errors and payment failures", async () => {
@@ -230,6 +248,10 @@ describe("error announcements", () => {
       expect(input).toHaveAttribute("aria-invalid", "true");
       expect(input).toHaveAccessibleDescription();
     }
-    expect(screen.getAllByRole("alert")).toHaveLength(5);
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(screen.getByRole("alert")).toHaveTextContent("Payment failed.");
+    expect(screen.getAllByRole("status").filter((region) => region.textContent)).toHaveLength(4);
+    await user.clear(screen.getByLabelText("Card number"));
+    expect(screen.getByLabelText("Card number")).toHaveAccessibleDescription("Card number is required.");
   });
 });

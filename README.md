@@ -62,8 +62,10 @@ workshop runs.
   polite live log to avoid duplicate announcements.
 - Carousel navigation announces the visible range, total items, and the number
   of newly shown items (including overlapping windows at the end).
-- Validation errors are alerts associated with their invalid fields, including
-  payment details, event dates, and image upload failures.
+- Input errors are announced politely, field by field as users type, and are
+  associated with their invalid inputs. Submitting an invalid form reveals and
+  focuses its first invalid field instead of announcing every error at once.
+  Payment failures are assertive alerts that interrupt, including repeat attempts.
 
 ## Deploying (for devs during the workshop)
 

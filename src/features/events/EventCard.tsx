@@ -44,6 +44,13 @@ export function EventCard({ event, onOpen, onDismiss, badge }: EventCardProps) {
       {clickable ? (
         <a
           href={`/events/${event.id}`}
+          onKeyDown={(e) => {
+            // Links natively ignore Space (it scrolls the page); open details like a button would.
+            if (e.key === " ") {
+              e.preventDefault();
+              onOpen(event.id);
+            }
+          }}
           className="flex flex-1 flex-col gap-2 rounded-lg p-4 transition-shadow"
         >
           <img

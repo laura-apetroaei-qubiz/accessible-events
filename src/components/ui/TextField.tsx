@@ -35,15 +35,15 @@ export function TextField({
         className={`rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-800 placeholder:text-slate-400 ${className}`}
         {...rest}
       />
-      {error && (
         <span
           id={`${fieldId}-error`}
-          className="text-xs text-red-500"
-          role="alert"
+          className={error ? "text-xs text-red-500" : "sr-only"}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
         >
           {error}
         </span>
-      )}
     </div>
   );
 }
